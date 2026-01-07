@@ -4,6 +4,8 @@ using iText.Kernel.Pdf.Canvas;
 using iText.Kernel.Pdf.Canvas.Parser;
 using iText.Kernel.Pdf.Canvas.Parser.Listener;
 using iText.Kernel.Geom;
+using iText.Forms;
+using iText.Forms.Fields;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.RegularExpressions;
@@ -20,6 +22,7 @@ namespace PdfVariableReplacer.Services
             using (var reader = new PdfReader(memoryStream))
             using (var pdfDoc = new PdfDocument(reader))
             {
+                // 1. Regex Text Placeholders
                 var regex = new Regex(@"\{\{(.*?)\}\}");
                 for (int i = 1; i <= pdfDoc.GetNumberOfPages(); i++)
                 {
@@ -30,6 +33,17 @@ namespace PdfVariableReplacer.Services
                     foreach (Match match in matches)
                     {
                         placeholders.Add(match.Value); 
+                    }
+                }
+
+                // 2. AcroForm Fields
+                var form = PdfAcroForm.GetAcroForm(pdfDoc, false);
+                if (form != null)
+                {
+                    foreach (var fieldEntry in form.GetAllFormFields())
+                    {
+                        // Add the field name directly (e.g., "EmployeeName")
+                        placeholders.Add(fieldEntry.Key);
                     }
                 }
             }
@@ -44,7 +58,22 @@ namespace PdfVariableReplacer.Services
             using (var writer = new PdfWriter(outputStream))
             using (var pdfDoc = new PdfDocument(reader, writer))
             {
-                // 1. Scan Phase: Find all relevant locations BEFORE modifying anything
+                // 0. AcroForm Filling (for Adobe Acrobat Fields)
+                var form = PdfAcroForm.GetAcroForm(pdfDoc, false);
+                if (form != null)
+                {
+                    foreach (var replacement in replacements)
+                    {
+                        var field = form.GetField(replacement.Key);
+                        if (field != null)
+                        {
+                            field.SetValue(replacement.Value ?? "");
+                        }
+                    }
+                    form.FlattenFields(); // Make fields permanent
+                }
+
+                // 1. Scan Phase: Find all relevant locations BEFORE modifying anything (Text Regex)
                 // We need to map: Key -> list of (PageNum, Rect)
                 var matches = new List<ReplacementMatch>();
                 var regex = new Regex(@"\{\{(.*?)\}\}");
@@ -72,7 +101,7 @@ namespace PdfVariableReplacer.Services
                     }
                 }
 
-                // 2. Replace Phase: Modify the PDF
+                // 2. Replace Phase: Modify the PDF (Text Regex)
                 var matchesByPage = matches.GroupBy(m => m.PageNum);
 
                 foreach (var group in matchesByPage)
