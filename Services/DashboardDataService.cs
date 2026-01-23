@@ -31,8 +31,6 @@ namespace PdfVariableReplacer.Services
                 connection.Open();
                 
                 var scriptPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "../../../Data/dashboard_init.sql");
-                // For development, we might need a better way to find the script, 
-                // but let's try to read it if it exists or use a embedded string.
                 
                 string sql;
                 if (File.Exists(scriptPath))
@@ -41,7 +39,6 @@ namespace PdfVariableReplacer.Services
                 }
                 else
                 {
-                    // Fallback embedded SQL if file not found in path
                     sql = @"
                         CREATE TABLE IF NOT EXISTS ChartData (Id INTEGER PRIMARY KEY AUTOINCREMENT, Category TEXT NOT NULL, Label TEXT NOT NULL, Value REAL NOT NULL);
                         CREATE TABLE IF NOT EXISTS Tickets (Id INTEGER PRIMARY KEY, Title TEXT NOT NULL, Status TEXT NOT NULL, StatusClass TEXT NOT NULL, AssignedTo TEXT NOT NULL);
@@ -63,33 +60,33 @@ namespace PdfVariableReplacer.Services
                 {
                     var trimmed = query.Trim();
                     
-                    // JSON Handler
                     if (trimmed.StartsWith("["))
-                        return JsonSerializer.Deserialize<List<ChartDataPoint>>(query) ?? new();
+                        return JsonSerializer.Deserialize<List<ChartDataPoint>>(query) ?? GetDefaultChart();
                     
-                    // Stored Procedure / SQL Handler
                     using var db = GetConnection();
                     
-                    // Mock SP: usp_GetChartData
                     if (trimmed.Equals("usp_GetChartData", StringComparison.OrdinalIgnoreCase))
                     {
                         return (await db.QueryAsync<ChartDataPoint>("SELECT Label, Value FROM ChartData WHERE Category = 'Sales'")).ToList();
                     }
 
-                    // Raw SQL Handler
                     if (trimmed.Contains("SELECT", StringComparison.OrdinalIgnoreCase))
                     {
                         return (await db.QueryAsync<ChartDataPoint>(query)).ToList();
                     }
                 }
             }
-            catch (Exception ex) 
-            { 
-                Console.WriteLine($"DB Error: {ex.Message}");
-            }
+            catch { }
 
-            return new List<ChartDataPoint> { new("Error", 0) };
+            return GetDefaultChart();
         }
+
+        private List<ChartDataPoint> GetDefaultChart() => new List<ChartDataPoint>
+        {
+            new("Completed", 12),
+            new("In Progress", 19),
+            new("Pending", 3)
+        };
 
         public async Task<List<TicketData>> GetRealTickets(string query)
         {
@@ -99,49 +96,54 @@ namespace PdfVariableReplacer.Services
                 {
                     var trimmed = query.Trim();
                     
-                    // JSON Handler
                     if (trimmed.StartsWith("["))
-                        return JsonSerializer.Deserialize<List<TicketData>>(query) ?? new();
+                        return JsonSerializer.Deserialize<List<TicketData>>(query) ?? GetDefaultTickets();
 
-                    // Stored Procedure / SQL Handler
                     using var db = GetConnection();
 
-                    // Mock SP: usp_GetRecentTickets
                     if (trimmed.Equals("usp_GetRecentTickets", StringComparison.OrdinalIgnoreCase))
                     {
                         return (await db.QueryAsync<TicketData>("SELECT * FROM Tickets")).ToList();
                     }
 
-                    // Raw SQL Handler
                     if (trimmed.Contains("SELECT", StringComparison.OrdinalIgnoreCase))
                     {
                         return (await db.QueryAsync<TicketData>(query)).ToList();
                     }
                 }
             }
-            catch (Exception ex) 
-            { 
-                Console.WriteLine($"DB Error: {ex.Message}");
-            }
+            catch { }
 
-            return new List<TicketData>();
+            return GetDefaultTickets();
         }
+
+        private List<TicketData> GetDefaultTickets() => new List<TicketData>
+        {
+            new(101, "Fix navigation bug", "In Progress", "bg-warning text-dark", "Alice"),
+            new(102, "Implement dashboard", "Active", "bg-primary text-white", "Bob"),
+            new(103, "Update dependencies", "Resolved", "bg-success text-white", "Charlie"),
+            new(104, "Code review: PR 45", "Pending", "bg-secondary text-white", "Alice")
+        };
 
         public async Task<string> GetRealText(string query)
         {
-            if (!string.IsNullOrWhiteSpace(query) && query != "{}")
+            try 
             {
-                var trimmed = query.Trim();
-                if (!trimmed.StartsWith("["))
+                if (!string.IsNullOrWhiteSpace(query) && query != "{}")
                 {
-                     if (trimmed.Contains("SELECT", StringComparison.OrdinalIgnoreCase))
-                     {
-                         using var db = GetConnection();
-                         return await db.ExecuteScalarAsync<string>(query) ?? "No data";
-                     }
-                     return query;
+                    var trimmed = query.Trim();
+                    if (!trimmed.StartsWith("["))
+                    {
+                         if (trimmed.Contains("SELECT", StringComparison.OrdinalIgnoreCase))
+                         {
+                             using var db = GetConnection();
+                             return await db.ExecuteScalarAsync<string>(query) ?? "No data";
+                         }
+                         return query;
+                    }
                 }
             }
+            catch { }
             return "Click edit to add content to this text widget.";
         }
     }

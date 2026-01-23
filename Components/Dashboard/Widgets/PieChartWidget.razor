@@ -15,7 +15,8 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        var currentConfig = $"{Config.Width}-{Config.Height}-{Config.DataQuery}";
+        // Detect any change that should trigger a re-render
+        var currentConfig = $"{Config.Width}-{Config.Height}-{Config.DataQuery}-{Config.DataSourceType}";
         if (firstRender || lastRenderedConfig != currentConfig)
         {
             lastRenderedConfig = currentConfig;
@@ -25,24 +26,11 @@
 
     private async Task RenderChart()
     {
-        string[] labels;
-        double[] data;
-        string[] colors;
-
-        if (IsReadOnly)
-        {
-            var realData = await DataService.GetRealChartData(Config.DataQuery);
-            labels = realData.Select(d => d.Label).ToArray();
-            data = realData.Select(d => d.Value).ToArray();
-            colors = new[] { "#28a745", "#ffc107", "#dc3545", "#007bff", "#6610f2" };
-        }
-        else
-        {
-            // Mock data for designer
-            labels = new[] { "Completed", "In Progress", "Pending" };
-            data = new double[] { 12, 19, 3 };
-            colors = new[] { "#28a745", "#ffc107", "#dc3545" };
-        }
+        // We now fetch data from DataService regardless of mode to show "Live" preview in Designer
+        var realData = await DataService.GetRealChartData(Config.DataQuery);
+        var labels = realData.Select(d => d.Label).ToArray();
+        var data = realData.Select(d => d.Value).ToArray();
+        var colors = new[] { "#28a745", "#ffc107", "#dc3545", "#007bff", "#6610f2", "#fd7e14", "#20c997", "#0dcaf0" };
 
         await JSRuntime.InvokeVoidAsync("renderChart", Config.Id, canvasReference, "pie", labels, data, colors);
     }
