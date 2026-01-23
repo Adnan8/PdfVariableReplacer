@@ -1,7 +1,7 @@
 @using PdfVariableReplacer.Models
 @using PdfVariableReplacer.Components.Dashboard.Widgets
 
-<div class="widget-card-wrapper widget-size-@Config.Width-@Config.Height h-100">
+<div class="widget-card-wrapper h-100">
     <div class="card h-100 shadow-sm border-0 widget-card">
         <div class="card-header bg-transparent border-0 d-flex justify-content-between align-items-center py-3 @(IsReadOnly ? "" : "widget-container-drag-handle")">
             <h6 class="card-title mb-0 fw-bold text-secondary text-truncate" title="@Config.Title">@Config.Title</h6>

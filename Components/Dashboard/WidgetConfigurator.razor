@@ -70,7 +70,7 @@
                 </div>
                 <input type="text" class="form-control font-monospace mb-2" @bind="Config.DataQuery" placeholder="usp_GetWidgetData" />
                 <label class="form-label small text-muted">Parameters (JSON format)</label>
-                <textarea class="form-control font-monospace x-small" rows="3" @bind="Config.Settings" placeholder='{ "@Param1": "Value" }'></textarea>
+                <textarea class="form-control font-monospace x-small" rows="3" @bind="Config.Settings" placeholder='{ "@@Param1": "Value" }'></textarea>
             }
             else if (Config.DataSourceType == "Custom")
             {
@@ -147,7 +147,7 @@
                 "Ticket" => "usp_GetRecentTickets",
                 _ => "usp_GenericFetcher"
             };
-            Config.Settings = "{ \"@StartDate\": \"2024-01-01\" }";
+            Config.Settings = "{ \"@@StartDate\": \"2024-01-01\" }";
         }
     }
 }

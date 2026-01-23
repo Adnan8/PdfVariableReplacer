@@ -42,7 +42,7 @@
 <div class="dashboard-grid" @ref="gridElement">
     @foreach (var widget in ActiveDashboard.Widgets)
     {
-        <div @key="widget.Id">
+        <div @key="widget.Id" class="widget-size-@widget.Width-@widget.Height">
             <WidgetContainer Config="widget" 
                              OnDelete="() => DeleteWidget(widget)" 
                              OnEdit="() => EditWidget(widget)" 
@@ -111,14 +111,24 @@
 
     /* Standardized tile dimensions */
     .widget-size-1-1 { grid-column: span 1; grid-row: span 1; }
-    .widget-size-2-1 { grid-column: span 2; grid-row: span 1; }
-    .widget-size-3-1 { grid-column: span 3; grid-row: span 1; }
-    .widget-size-4-1 { grid-column: span 4; grid-row: span 1; }
-    
     .widget-size-1-2 { grid-column: span 1; grid-row: span 2; }
+    .widget-size-1-3 { grid-column: span 1; grid-row: span 3; }
+    .widget-size-1-4 { grid-column: span 1; grid-row: span 4; }
+
+    .widget-size-2-1 { grid-column: span 2; grid-row: span 1; }
     .widget-size-2-2 { grid-column: span 2; grid-row: span 2; }
+    .widget-size-2-3 { grid-column: span 2; grid-row: span 3; }
+    .widget-size-2-4 { grid-column: span 2; grid-row: span 4; }
+
+    .widget-size-3-1 { grid-column: span 3; grid-row: span 1; }
     .widget-size-3-2 { grid-column: span 3; grid-row: span 2; }
+    .widget-size-3-3 { grid-column: span 3; grid-row: span 3; }
+    .widget-size-3-4 { grid-column: span 3; grid-row: span 4; }
+
+    .widget-size-4-1 { grid-column: span 4; grid-row: span 1; }
     .widget-size-4-2 { grid-column: span 4; grid-row: span 2; }
+    .widget-size-4-3 { grid-column: span 4; grid-row: span 3; }
+    .widget-size-4-4 { grid-column: span 4; grid-row: span 4; }
 </style>
 
 @code {
