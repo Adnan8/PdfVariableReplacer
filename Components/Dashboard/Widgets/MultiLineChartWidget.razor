@@ -28,6 +28,14 @@
         var multiData = await DataService.GetMultiChartData(Config.DataQuery);
         var colors = new[] { "#007bff", "#dc3545", "#ffc107", "#28a745" };
 
-        await JSRuntime.InvokeVoidAsync("renderChart", Config.Id, canvasReference, "line", multiData.Labels, multiData.Datasets, colors);
+        var datasets = multiData.Datasets.Select((ds, idx) => new
+        {
+            label = ds.Label,
+            data = ds.Data,
+            backgroundColor = ds.BackgroundColor ?? colors[idx % colors.Length],
+            borderColor = ds.BorderColor ?? colors[idx % colors.Length]
+        }).ToArray();
+
+        await JSRuntime.InvokeVoidAsync("renderChart", Config.Id, canvasReference, "line", multiData.Labels, datasets, colors);
     }
 }
