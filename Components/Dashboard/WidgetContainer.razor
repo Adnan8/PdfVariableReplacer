@@ -27,6 +27,30 @@
                 {
                     <BarChartWidget Config="Config" IsReadOnly="IsReadOnly" />
                 }
+                else if (Config.Type == "LineChart")
+                {
+                    <LineChartWidget Config="Config" IsReadOnly="IsReadOnly" />
+                }
+                else if (Config.Type == "HorizontalBarChart")
+                {
+                    <HorizontalBarChartWidget Config="Config" IsReadOnly="IsReadOnly" />
+                }
+                else if (Config.Type == "DonutChart")
+                {
+                    <DonutChartWidget Config="Config" IsReadOnly="IsReadOnly" />
+                }
+                else if (Config.Type == "MultiLineChart")
+                {
+                    <MultiLineChartWidget Config="Config" IsReadOnly="IsReadOnly" />
+                }
+                else if (Config.Type == "MultiBarChart")
+                {
+                    <MultiBarChartWidget Config="Config" IsReadOnly="IsReadOnly" />
+                }
+                else if (Config.Type == "Stats")
+                {
+                    <StatsWidget Config="Config" IsReadOnly="IsReadOnly" />
+                }
                 else if (Config.Type == "Text")
                 {
                     <TextWidget Config="Config" IsReadOnly="IsReadOnly" />

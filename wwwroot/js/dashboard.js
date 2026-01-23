@@ -1,4 +1,4 @@
-window.renderChart = (id, canvas, type, labels, data, colors) => {
+window.renderChart = (id, canvas, type, labels, dataOrDatasets, colors, options = {}) => {
     // Thorough cleanup of old chart instances
     if (window.charts && window.charts[id]) {
         window.charts[id].destroy();
@@ -9,23 +9,41 @@ window.renderChart = (id, canvas, type, labels, data, colors) => {
     const ctx = canvas.getContext('2d');
 
     // Check if labels and data are valid
-    if (!labels || !data || data.length === 0) {
-        console.warn('No data provided to renderChart for id:', id);
+    if (!labels) {
+        console.warn('No labels provided to renderChart for id:', id);
         return;
     }
 
-    window.charts[id] = new Chart(ctx, {
-        type: type,
+    let datasets = [];
+    if (Array.isArray(dataOrDatasets) && dataOrDatasets.length > 0 && typeof dataOrDatasets[0] === 'object' && dataOrDatasets[0].data) {
+        // Multi-series data (array of dataset objects)
+        datasets = dataOrDatasets.map((ds, index) => ({
+            label: ds.label || `Series ${index + 1}`,
+            data: ds.data,
+            backgroundColor: ds.backgroundColor || colors[index % colors.length],
+            borderColor: ds.borderColor || colors[index % colors.length],
+            borderWidth: 1,
+            fill: options.fill !== undefined ? options.fill : false,
+            tension: 0.4
+        }));
+    } else {
+        // Single series data
+        datasets = [{
+            data: dataOrDatasets,
+            backgroundColor: colors,
+            borderWidth: 1,
+            borderColor: 'rgba(255,255,255,0.2)'
+        }];
+    }
+
+    const config = {
+        type: type === 'horizontalBar' ? 'bar' : type,
         data: {
             labels: labels,
-            datasets: [{
-                data: data,
-                backgroundColor: colors,
-                borderWidth: 1,
-                borderColor: 'rgba(255,255,255,0.2)'
-            }]
+            datasets: datasets
         },
         options: {
+            indexAxis: type === 'horizontalBar' ? 'y' : 'x',
             responsive: true,
             maintainAspectRatio: false,
             animation: {
@@ -33,7 +51,7 @@ window.renderChart = (id, canvas, type, labels, data, colors) => {
             },
             plugins: {
                 legend: {
-                    display: data.length > 0,
+                    display: datasets.length > 1 || type === 'pie' || type === 'doughnut',
                     position: 'bottom',
                     labels: {
                         boxWidth: 10,
@@ -48,9 +66,12 @@ window.renderChart = (id, canvas, type, labels, data, colors) => {
                     titleFont: { size: 12 },
                     bodyFont: { size: 12 }
                 }
-            }
+            },
+            ...options
         }
-    });
+    };
+
+    window.charts[id] = new Chart(ctx, config);
 
     // Ensure we only have one ResizeObserver per canvas
     if (!window.chartObservers) window.chartObservers = {};

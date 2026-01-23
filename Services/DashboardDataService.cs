@@ -146,8 +146,54 @@ namespace PdfVariableReplacer.Services
             catch { }
             return "Click edit to add content to this text widget.";
         }
+
+        public async Task<MultiChartData> GetMultiChartData(string query)
+        {
+            try
+            {
+                if (!string.IsNullOrWhiteSpace(query) && query != "{}")
+                {
+                    var trimmed = query.Trim();
+                    if (trimmed.StartsWith("{"))
+                        return JsonSerializer.Deserialize<MultiChartData>(query) ?? GetDefaultMultiChart();
+                }
+            }
+            catch { }
+            return GetDefaultMultiChart();
+        }
+
+        private MultiChartData GetDefaultMultiChart() => new MultiChartData(
+            new[] { "Jan", "Feb", "Mar", "Apr", "May", "Jun" },
+            new List<MultiChartDataset>
+            {
+                new MultiChartDataset("This Year", new double[] { 65, 59, 80, 81, 56, 55 }),
+                new MultiChartDataset("Last Year", new double[] { 28, 48, 40, 19, 86, 27 })
+            }
+        );
+
+        public async Task<StatsData> GetRealStats(string query)
+        {
+            try
+            {
+                if (!string.IsNullOrWhiteSpace(query) && query != "{}")
+                {
+                    var trimmed = query.Trim();
+                    if (trimmed.Contains("SELECT", StringComparison.OrdinalIgnoreCase))
+                    {
+                        using var db = GetConnection();
+                        var val = await db.ExecuteScalarAsync<double>(query);
+                        return new StatsData(val, "Query Result", "bi-database");
+                    }
+                }
+            }
+            catch { }
+            return new StatsData(1254, "Total Visitors", "bi-people-fill");
+        }
     }
 
     public record ChartDataPoint(string Label, double Value);
     public record TicketData(int Id, string Title, string Status, string StatusClass, string User);
+    public record MultiChartDataset(string Label, double[] Data, string BackgroundColor = null, string BorderColor = null);
+    public record MultiChartData(string[] Labels, List<MultiChartDataset> Datasets);
+    public record StatsData(double Value, string Label, string Icon);
 }
