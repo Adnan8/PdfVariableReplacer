@@ -1,0 +1,48 @@
+@using PdfVariableReplacer.Models
+@using PdfVariableReplacer.Services
+@inject IJSRuntime JSRuntime
+@inject DashboardDataService DataService
+
+<div class="chart-container" style="position: relative; height:100%; width:100%">
+    <canvas @ref="canvasReference"></canvas>
+</div>
+
+@code {
+    [Parameter] public WidgetConfig Config { get; set; } = new();
+    [Parameter] public bool IsReadOnly { get; set; }
+    private ElementReference canvasReference;
+    private string lastRenderedConfig = "";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var currentConfig = $"{Config.Width}-{Config.Height}-{Config.DataQuery}";
+        if (firstRender || lastRenderedConfig != currentConfig)
+        {
+            lastRenderedConfig = currentConfig;
+            await RenderChart();
+        }
+    }
+
+    private async Task RenderChart()
+    {
+        string[] labels;
+        double[] data;
+        string[] colors;
+
+        if (IsReadOnly)
+        {
+            var realData = await DataService.GetRealChartData(Config.DataQuery);
+            labels = realData.Select(d => d.Label).ToArray();
+            data = realData.Select(d => d.Value).ToArray();
+            colors = new[] { "#007bff", "#6610f2", "#6f42c1", "#e83e8c", "#dc3545" };
+        }
+        else
+        {
+            labels = new[] { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" };
+            data = new double[] { 65, 59, 80, 81, 56, 55, 40 };
+            colors = new[] { "#007bff" };
+        }
+
+        await JSRuntime.InvokeVoidAsync("renderChart", Config.Id, canvasReference, "bar", labels, data, colors);
+    }
+}

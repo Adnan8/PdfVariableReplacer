@@ -1,0 +1,83 @@
+@using PdfVariableReplacer.Models
+
+<div class="offcanvas offcanvas-start show" tabindex="-1" style="visibility: visible; width: 450px;">
+    <div class="offcanvas-header border-bottom bg-light">
+        <h5 class="offcanvas-title fw-bold">Configure Widget</h5>
+        <button type="button" class="btn-close" @onclick="OnClose"></button>
+    </div>
+    <div class="offcanvas-body p-4">
+        <div class="mb-4">
+            <label class="form-label fw-bold">Widget Title</label>
+            <input type="text" class="form-control" @bind="Config.Title" />
+        </div>
+
+        <div class="mb-4">
+            <label class="fw-bold d-block mb-3">Tile Size</label>
+            <div class="row g-3">
+                <div class="col-6">
+                    <label class="form-label small text-muted">Width (Columns)</label>
+                    <select class="form-select" @bind="Config.Width">
+                        <option value="1">1 Column</option>
+                        <option value="2">2 Columns</option>
+                        <option value="3">3 Columns</option>
+                        <option value="4">4 Columns</option>
+                    </select>
+                </div>
+                <div class="col-6">
+                    <label class="form-label small text-muted">Height (Rows)</label>
+                    <select class="form-select" @bind="Config.Height">
+                        <option value="1">1 Row</option>
+                        <option value="2">2 Rows</option>
+                        <option value="3">3 Rows</option>
+                        <option value="4">4 Rows</option>
+                    </select>
+                </div>
+            </div>
+            <div class="mt-2 small text-primary">
+                Preview: @Config.Width x @Config.Height Tile
+            </div>
+        </div>
+
+        <hr class="my-4" />
+
+        <div class="mb-4">
+            <label class="form-label fw-bold">Data Source</label>
+            <select class="form-select mb-3" @bind="Config.DataSourceType">
+                <option value="JSON">Local JSON Data</option>
+                <option value="DB">Database Query</option>
+            </select>
+
+            @if (Config.DataSourceType == "JSON")
+            {
+                <label class="form-label small text-muted">JSON Content</label>
+                <textarea class="form-control font-monospace small" rows="6" @bind="Config.DataQuery" 
+                          placeholder='{ "labels": ["A", "B"], "data": [10, 20] }'></textarea>
+            }
+            else
+            {
+                <label class="form-label small text-muted">SQL Query</label>
+                <textarea class="form-control font-monospace small" rows="6" @bind="Config.DataQuery" 
+                          placeholder="SELECT * FROM Table WHERE ..."></textarea>
+            }
+        </div>
+
+        <div class="d-grid gap-2 mt-5">
+            <button class="btn btn-primary btn-lg rounded-pill" @onclick="OnClose">Save Configuration</button>
+            <button class="btn btn-outline-secondary rounded-pill" @onclick="OnClose">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<div class="offcanvas-backdrop fade show" @onclick="OnClose"></div>
+
+<style>
+    .font-monospace {
+        font-family: 'Cascadia Code', 'Courier New', monospace;
+        font-size: 0.85rem;
+    }
+</style>
+
+@code {
+    [Parameter] public WidgetConfig Config { get; set; } = new();
+    [Parameter] public EventCallback OnClose { get; set; }
+}

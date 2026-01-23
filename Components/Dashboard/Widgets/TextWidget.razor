@@ -1,0 +1,42 @@
+@using PdfVariableReplacer.Models
+@using PdfVariableReplacer.Services
+@inject DashboardDataService DataService
+
+<div class="text-widget-content h-100 p-2">
+    @if (string.IsNullOrEmpty(Config.DataQuery) || Config.DataQuery == "{}")
+    {
+        <div class="alert alert-light border-0 text-muted small">
+            Click edit to add content to this text widget.
+        </div>
+    }
+    else
+    {
+        <div class="rich-text-preview">
+            @((MarkupString)DisplayContent)
+        </div>
+    }
+</div>
+
+<style>
+    .rich-text-preview {
+        font-size: 0.95rem;
+        line-height: 1.6;
+        color: #495057;
+    }
+</style>
+
+@code {
+    [Parameter] public WidgetConfig Config { get; set; } = new();
+    [Parameter] public bool IsReadOnly { get; set; }
+
+    private string DisplayContent => IsReadOnly ? RealContent : Config.DataQuery;
+    private string RealContent = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (IsReadOnly)
+        {
+            RealContent = await DataService.GetRealText(Config.DataQuery);
+        }
+    }
+}

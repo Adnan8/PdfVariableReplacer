@@ -1,0 +1,192 @@
+@page "/dashboard/design"
+@using PdfVariableReplacer.Models
+@using PdfVariableReplacer.Components.Dashboard
+@using PdfVariableReplacer.Services
+@inject IJSRuntime JSRuntime
+@inject DashboardPersistenceService Persistence
+@implements IDisposable
+@rendermode InteractiveServer
+
+<div class="dashboard-header d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="display-5 fw-bold text-gradient">Dashboard Designer</h1>
+        <div class="d-flex align-items-center gap-3">
+            <select class="form-select w-auto fw-bold border-0 bg-light" @onchange="OnDashboardSelected">
+                @foreach (var dash in Persistence.State.Dashboards)
+                {
+                    <option value="@dash.Id" selected="@(dash.Id == Persistence.State.ActiveDashboardId)">@dash.Name</option>
+                }
+            </select>
+            <div class="input-group input-group-sm w-auto">
+                <input type="text" class="form-control border-0 bg-light" @bind="ActiveDashboard.Name" placeholder="Dashboard Name" />
+                <span class="input-group-text border-0 bg-light"><i class="bi bi-pencil-fill text-muted" style="font-size: 0.7rem;"></i></span>
+            </div>
+            <button class="btn btn-sm btn-outline-secondary rounded-pill" @onclick="AddNewDashboard">
+                <i class="bi bi-plus"></i> New
+            </button>
+            <button class="btn btn-sm btn-outline-danger rounded-pill" @onclick="DeleteCurrentDashboard" disabled="@(Persistence.State.Dashboards.Count <= 1)">
+                <i class="bi bi-trash"></i>
+            </button>
+        </div>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="/dashboard/view" class="btn btn-outline-primary btn-lg rounded-pill shadow-sm">
+            <i class="bi bi-eye me-2"></i>View Dashboard
+        </a>
+        <button class="btn btn-primary btn-lg rounded-pill shadow-sm" @onclick="ToggleSelector">
+            <i class="bi bi-plus-circle me-2"></i>Add Widget
+        </button>
+    </div>
+</div>
+
+<div class="dashboard-grid" @ref="gridElement">
+    @foreach (var widget in ActiveDashboard.Widgets)
+    {
+        <div @key="widget.Id">
+            <WidgetContainer Config="widget" 
+                             OnDelete="() => DeleteWidget(widget)" 
+                             OnEdit="() => EditWidget(widget)" 
+                             IsReadOnly="false" />
+        </div>
+    }
+</div>
+
+@if (ActiveDashboard.Widgets.Count == 0)
+{
+    <div class="text-center py-5 border-2 border-dashed rounded-4 bg-light">
+        <div class="display-4 text-muted mb-3"><i class="bi bi-grid-3x3-gap"></i></div>
+        <h4 class="text-secondary">Empty Dashboard</h4>
+        <p class="text-muted">Click "Add Widget" to start building "@ActiveDashboard.Name"</p>
+    </div>
+}
+
+@if (ShowSelector)
+{
+    <WidgetSelector OnWidgetAdded="AddWidget" OnClose="ToggleSelector" />
+}
+
+@if (ActiveConfig != null)
+{
+    <WidgetConfigurator Config="ActiveConfig" OnClose="CloseConfig" />
+}
+
+<style>
+    .text-gradient {
+        background: linear-gradient(45deg, #007bff, #6610f2);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .dashboard-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        grid-auto-rows: minmax(200px, auto);
+        gap: 20px;
+        padding-bottom: 50px;
+    }
+
+    .sortable-ghost {
+        opacity: 0.4;
+        background: #e9ecef !important;
+        border: 2px dashed #0d6efd !important;
+    }
+
+    .widget-container-drag-handle {
+        cursor: grab;
+    }
+
+    .widget-container-drag-handle:active {
+        cursor: grabbing;
+    }
+
+    /* Standardized tile dimensions */
+    .widget-size-1-1 { grid-column: span 1; grid-row: span 1; }
+    .widget-size-2-1 { grid-column: span 2; grid-row: span 1; }
+    .widget-size-3-1 { grid-column: span 3; grid-row: span 1; }
+    .widget-size-4-1 { grid-column: span 4; grid-row: span 1; }
+    
+    .widget-size-1-2 { grid-column: span 1; grid-row: span 2; }
+    .widget-size-2-2 { grid-column: span 2; grid-row: span 2; }
+    .widget-size-3-2 { grid-column: span 3; grid-row: span 2; }
+    .widget-size-4-2 { grid-column: span 4; grid-row: span 2; }
+</style>
+
+@code {
+    private DashboardConfig ActiveDashboard => Persistence.GetActiveDashboard();
+    private bool ShowSelector { get; set; }
+
+    private WidgetConfig? ActiveConfig { get; set; }
+    private ElementReference gridElement;
+    private DotNetObjectReference<DashboardDesign>? objRef;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            objRef = DotNetObjectReference.Create(this);
+            await ReinitSortable();
+        }
+    }
+
+    private async Task ReinitSortable()
+    {
+        await JSRuntime.InvokeVoidAsync("initSortable", gridElement, objRef);
+    }
+
+    [JSInvokable]
+    public void OnReorder(int oldIndex, int newIndex)
+    {
+        var item = ActiveDashboard.Widgets[oldIndex];
+        ActiveDashboard.Widgets.RemoveAt(oldIndex);
+        ActiveDashboard.Widgets.Insert(newIndex, item);
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        objRef?.Dispose();
+    }
+
+    private void OnDashboardSelected(ChangeEventArgs e)
+    {
+        Persistence.SetActiveDashboard(e.Value?.ToString() ?? "");
+        StateHasChanged();
+    }
+
+    private void AddNewDashboard()
+    {
+        var name = $"Dashboard {Persistence.State.Dashboards.Count + 1}";
+        Persistence.AddDashboard(name);
+        StateHasChanged();
+    }
+
+    private void DeleteCurrentDashboard()
+    {
+        Persistence.DeleteDashboard(Persistence.State.ActiveDashboardId);
+        StateHasChanged();
+    }
+
+    private void ToggleSelector() => ShowSelector = !ShowSelector;
+
+    private void AddWidget(string type)
+    {
+        ActiveDashboard.Widgets.Add(new WidgetConfig { Type = type, Title = $"New {type} Widget" });
+        ShowSelector = false;
+    }
+
+    private void DeleteWidget(WidgetConfig widget)
+    {
+        ActiveDashboard.Widgets.Remove(widget);
+        if (ActiveConfig == widget) ActiveConfig = null;
+    }
+
+    private void EditWidget(WidgetConfig widget)
+    {
+        ActiveConfig = widget;
+    }
+
+    private void CloseConfig()
+    {
+        ActiveConfig = null;
+    }
+}

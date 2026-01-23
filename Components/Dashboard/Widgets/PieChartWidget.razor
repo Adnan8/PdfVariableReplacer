@@ -1,0 +1,49 @@
+@using PdfVariableReplacer.Models
+@using PdfVariableReplacer.Services
+@inject IJSRuntime JSRuntime
+@inject DashboardDataService DataService
+
+<div class="chart-container" style="position: relative; height:100%; width:100%">
+    <canvas @ref="canvasReference"></canvas>
+</div>
+
+@code {
+    [Parameter] public WidgetConfig Config { get; set; } = new();
+    [Parameter] public bool IsReadOnly { get; set; }
+    private ElementReference canvasReference;
+    private string lastRenderedConfig = "";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var currentConfig = $"{Config.Width}-{Config.Height}-{Config.DataQuery}";
+        if (firstRender || lastRenderedConfig != currentConfig)
+        {
+            lastRenderedConfig = currentConfig;
+            await RenderChart();
+        }
+    }
+
+    private async Task RenderChart()
+    {
+        string[] labels;
+        double[] data;
+        string[] colors;
+
+        if (IsReadOnly)
+        {
+            var realData = await DataService.GetRealChartData(Config.DataQuery);
+            labels = realData.Select(d => d.Label).ToArray();
+            data = realData.Select(d => d.Value).ToArray();
+            colors = new[] { "#28a745", "#ffc107", "#dc3545", "#007bff", "#6610f2" };
+        }
+        else
+        {
+            // Mock data for designer
+            labels = new[] { "Completed", "In Progress", "Pending" };
+            data = new double[] { 12, 19, 3 };
+            colors = new[] { "#28a745", "#ffc107", "#dc3545" };
+        }
+
+        await JSRuntime.InvokeVoidAsync("renderChart", Config.Id, canvasReference, "pie", labels, data, colors);
+    }
+}
