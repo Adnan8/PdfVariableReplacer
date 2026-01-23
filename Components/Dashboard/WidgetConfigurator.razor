@@ -164,15 +164,30 @@
     private string assistLabelColor = "#6c757d";
     private string assistIconColor = "#0d6efd";
 
+    private string GetCurrentIcon()
+    {
+        if (string.IsNullOrWhiteSpace(Config.DataQuery)) return "bi-people-fill";
+        // Simple regex-like extraction for JSON "Icon": "..."
+        var match = System.Text.RegularExpressions.Regex.Match(Config.DataQuery, "\"Icon\"\\s*:\\s*\"([^\"]+)\"", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        if (match.Success) return match.Groups[1].Value;
+        
+        // Simple extraction for SQL '...' as Icon
+        match = System.Text.RegularExpressions.Regex.Match(Config.DataQuery, "'([^']+)'\\s*as\\s*Icon", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        if (match.Success) return match.Groups[1].Value;
+        
+        return "bi-people-fill";
+    }
+
     private string GeneratedAssistantCode => Config.DataSourceType == "JSON" || Config.DataSourceType == "Custom" 
         ? "{\n" +
           $"  \"Value\": 1254,\n" +
           $"  \"Label\": \"{Config.Title}\",\n" +
+          $"  \"Icon\": \"{GetCurrentIcon()}\",\n" +
           $"  \"ValueColor\": \"{assistValueColor}\",\n" +
           $"  \"LabelColor\": \"{assistLabelColor}\",\n" +
           $"  \"IconColor\": \"{assistIconColor}\"\n" +
           "}"
-        : $"SELECT 1254 as Value, '{Config.Title}' as Label, '{assistValueColor}' as ValueColor, '{assistLabelColor}' as LabelColor, '{assistIconColor}' as IconColor";
+        : $"SELECT 1254 as Value, '{Config.Title}' as Label, '{GetCurrentIcon()}' as Icon, '{assistValueColor}' as ValueColor, '{assistLabelColor}' as LabelColor, '{assistIconColor}' as IconColor";
 
     private void ApplyAssistantToWidget()
     {
