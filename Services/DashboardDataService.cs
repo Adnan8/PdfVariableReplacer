@@ -59,7 +59,7 @@ namespace PdfVariableReplacer.Services
         {
             try 
             {
-                if (!string.IsNullOrWhiteSpace(query))
+                if (!string.IsNullOrWhiteSpace(query) && query != "{}")
                 {
                     var trimmed = query.Trim();
                     
@@ -95,7 +95,7 @@ namespace PdfVariableReplacer.Services
         {
             try 
             {
-                if (!string.IsNullOrWhiteSpace(query))
+                if (!string.IsNullOrWhiteSpace(query) && query != "{}")
                 {
                     var trimmed = query.Trim();
                     
@@ -129,7 +129,7 @@ namespace PdfVariableReplacer.Services
 
         public async Task<string> GetRealText(string query)
         {
-            if (!string.IsNullOrWhiteSpace(query))
+            if (!string.IsNullOrWhiteSpace(query) && query != "{}")
             {
                 var trimmed = query.Trim();
                 if (!trimmed.StartsWith("["))
@@ -142,7 +142,7 @@ namespace PdfVariableReplacer.Services
                      return query;
                 }
             }
-            return "<h3>Live Dashboard</h3><p>System operational.</p>";
+            return "Click edit to add content to this text widget.";
         }
     }
 
