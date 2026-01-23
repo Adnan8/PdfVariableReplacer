@@ -7,15 +7,10 @@
 
 <div class="dashboard-header d-flex justify-content-between align-items-center mb-4">
     <div>
-        <h1 class="display-5 fw-bold text-success">Live Dashboard: @ActiveDashboard.Name</h1>
-        <div class="d-flex align-items-center gap-3">
-             <select class="form-select w-auto fw-bold border-0 bg-light text-success" @onchange="OnDashboardSelected">
-                @foreach (var dash in Persistence.State.Dashboards)
-                {
-                    <option value="@dash.Id" selected="@(dash.Id == Persistence.State.ActiveDashboardId)">@dash.Name</option>
-                }
-            </select>
-        </div>
+        <h1 class="display-5 fw-bold text-success">
+            <i class="bi bi-speedometer2 me-2"></i>@ActiveDashboard.Name
+        </h1>
+        <p class="text-muted small mb-0">Live Production Dashboard</p>
     </div>
     <a href="/dashboard/design" class="btn btn-outline-secondary btn-lg rounded-pill shadow-sm">
         <i class="bi bi-gear me-2"></i>Edit Configuration
@@ -79,10 +74,4 @@
 
 @code {
     private DashboardConfig ActiveDashboard => Persistence.GetActiveDashboard();
-
-    private void OnDashboardSelected(ChangeEventArgs e)
-    {
-        Persistence.SetActiveDashboard(e.Value?.ToString() ?? "");
-        StateHasChanged();
-    }
 }

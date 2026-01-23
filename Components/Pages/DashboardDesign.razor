@@ -10,22 +10,12 @@
 <div class="dashboard-header d-flex justify-content-between align-items-center mb-4">
     <div>
         <h1 class="display-5 fw-bold text-gradient">Dashboard Designer</h1>
-        <div class="d-flex align-items-center gap-3">
-            <select class="form-select w-auto fw-bold border-0 bg-light" @onchange="OnDashboardSelected">
-                @foreach (var dash in Persistence.State.Dashboards)
-                {
-                    <option value="@dash.Id" selected="@(dash.Id == Persistence.State.ActiveDashboardId)">@dash.Name</option>
-                }
-            </select>
-            <div class="input-group input-group-sm w-auto">
-                <input type="text" class="form-control border-0 bg-light" @bind="ActiveDashboard.Name" placeholder="Dashboard Name" />
-                <span class="input-group-text border-0 bg-light"><i class="bi bi-pencil-fill text-muted" style="font-size: 0.7rem;"></i></span>
-            </div>
-            <button class="btn btn-sm btn-outline-secondary rounded-pill" @onclick="AddNewDashboard">
-                <i class="bi bi-plus"></i> New
-            </button>
-            <button class="btn btn-sm btn-outline-danger rounded-pill" @onclick="DeleteCurrentDashboard" disabled="@(Persistence.State.Dashboards.Count <= 1)">
-                <i class="bi bi-trash"></i>
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-light text-primary px-3 py-2 rounded-pill border">
+                <i class="bi bi-layout-text-window-reverse me-2"></i>@ActiveDashboard.Name
+            </span>
+            <button class="btn btn-sm btn-link text-decoration-none" @onclick="ToggleExplorer">
+                <i class="bi bi-gear-fill me-1"></i>Manage
             </button>
         </div>
     </div>
@@ -63,6 +53,11 @@
 @if (ShowSelector)
 {
     <WidgetSelector OnWidgetAdded="AddWidget" OnClose="ToggleSelector" />
+}
+
+@if (ShowExplorer)
+{
+    <DashboardExplorer OnClose="ToggleExplorer" OnStateChanged="StateHasChanged" />
 }
 
 @if (ActiveConfig != null)
@@ -135,6 +130,7 @@
 @code {
     private DashboardConfig ActiveDashboard => Persistence.GetActiveDashboard();
     private bool ShowSelector { get; set; }
+    private bool ShowExplorer { get; set; }
 
     private WidgetConfig? ActiveConfig { get; set; }
     private ElementReference gridElement;
@@ -168,26 +164,8 @@
         objRef?.Dispose();
     }
 
-    private void OnDashboardSelected(ChangeEventArgs e)
-    {
-        Persistence.SetActiveDashboard(e.Value?.ToString() ?? "");
-        StateHasChanged();
-    }
-
-    private void AddNewDashboard()
-    {
-        var name = $"Dashboard {Persistence.State.Dashboards.Count + 1}";
-        Persistence.AddDashboard(name);
-        StateHasChanged();
-    }
-
-    private void DeleteCurrentDashboard()
-    {
-        Persistence.DeleteDashboard(Persistence.State.ActiveDashboardId);
-        StateHasChanged();
-    }
-
     private void ToggleSelector() => ShowSelector = !ShowSelector;
+    private void ToggleExplorer() => ShowExplorer = !ShowExplorer;
 
     private void AddWidget(string type)
     {
