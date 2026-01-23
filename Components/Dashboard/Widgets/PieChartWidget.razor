@@ -32,6 +32,6 @@
         var data = realData.Select(d => d.Value).ToArray();
         var colors = new[] { "#28a745", "#ffc107", "#dc3545", "#007bff", "#6610f2", "#fd7e14", "#20c997", "#0dcaf0" };
 
-        await JSRuntime.InvokeVoidAsync("renderChart", Config.Id, canvasReference, "pie", labels, data, colors);
+        await JSRuntime.InvokeVoidAsync("renderChart", Config.Id, canvasReference, "pie", labels, data, colors, new { maintainAspectRatio = false });
     }
 }

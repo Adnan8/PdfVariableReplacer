@@ -45,14 +45,14 @@ window.renderChart = (id, canvas, type, labels, dataOrDatasets, colors, options 
         options: {
             indexAxis: type === 'horizontalBar' ? 'y' : 'x',
             responsive: true,
-            maintainAspectRatio: false,
+            maintainAspectRatio: options.maintainAspectRatio !== undefined ? options.maintainAspectRatio : false,
             animation: {
                 duration: 400
             },
             plugins: {
                 legend: {
                     display: datasets.length > 1 || type === 'pie' || type === 'doughnut',
-                    position: 'bottom',
+                    position: (type === 'pie' || type === 'doughnut') ? 'right' : 'bottom',
                     labels: {
                         boxWidth: 10,
                         padding: 10,
