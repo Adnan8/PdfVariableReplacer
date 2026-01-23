@@ -1,39 +1,148 @@
+using System;
 using System.Collections.Generic;
+using System.Data;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
+using Dapper;
+using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.Configuration;
 
 namespace PdfVariableReplacer.Services
 {
     public class DashboardDataService
     {
-        public Task<List<ChartDataPoint>> GetRealChartData(string query)
+        private readonly string _connectionString;
+        private readonly string _dbPath;
+
+        public DashboardDataService(IConfiguration configuration)
         {
-            // In a real app, this would execute the 'query' against a database or fetch JSON
-            // For now, we simulate real values
-            var data = new List<ChartDataPoint>
-            {
-                new("Development", 25),
-                new("Testing", 15),
-                new("Deployment", 10),
-                new("Monitoring", 5)
-            };
-            return Task.FromResult(data);
+            _dbPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "dashboard.db");
+            _connectionString = $"Data Source={_dbPath}";
+            InitializeDatabase();
         }
 
-        public Task<List<TicketData>> GetRealTickets(string query)
+        private void InitializeDatabase()
         {
-            var tickets = new List<TicketData>
+            if (!File.Exists(_dbPath))
             {
-                new(201, "Database Migration", "Completed", "bg-success", "Admin"),
-                new(202, "API Integration", "In Progress", "bg-warning", "Dev"),
-                new(203, "UI Security Audit", "Pending", "bg-danger", "SecOps"),
-                new(204, "Load Testing", "Active", "bg-primary", "Tester")
-            };
-            return Task.FromResult(tickets);
+                using var connection = new SqliteConnection(_connectionString);
+                connection.Open();
+                
+                var scriptPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "../../../Data/dashboard_init.sql");
+                // For development, we might need a better way to find the script, 
+                // but let's try to read it if it exists or use a embedded string.
+                
+                string sql;
+                if (File.Exists(scriptPath))
+                {
+                    sql = File.ReadAllText(scriptPath);
+                }
+                else
+                {
+                    // Fallback embedded SQL if file not found in path
+                    sql = @"
+                        CREATE TABLE IF NOT EXISTS ChartData (Id INTEGER PRIMARY KEY AUTOINCREMENT, Category TEXT NOT NULL, Label TEXT NOT NULL, Value REAL NOT NULL);
+                        CREATE TABLE IF NOT EXISTS Tickets (Id INTEGER PRIMARY KEY, Title TEXT NOT NULL, Status TEXT NOT NULL, StatusClass TEXT NOT NULL, AssignedTo TEXT NOT NULL);
+                        INSERT INTO ChartData (Category, Label, Value) VALUES ('Sales', 'Completed', 15.0), ('Sales', 'In Progress', 22.0), ('Sales', 'Pending', 8.0);
+                        INSERT INTO Tickets (Id, Title, Status, StatusClass, AssignedTo) VALUES (1, 'Real DB: Fix Header', 'Active', 'bg-primary', 'Alice'), (2, 'Real DB: Add Sidebar', 'Pending', 'bg-warning', 'Bob'), (3, 'Real DB: Deploy Prod', 'Completed', 'bg-success', 'Admin');
+                    ";
+                }
+                connection.Execute(sql);
+            }
         }
 
-        public Task<string> GetRealText(string query)
+        private IDbConnection GetConnection() => new SqliteConnection(_connectionString);
+
+        public async Task<List<ChartDataPoint>> GetRealChartData(string query)
         {
-            return Task.FromResult("<h3>Production Status</h3><p>All systems operational. Last sync: " + DateTime.Now.ToString("T") + "</p>");
+            try 
+            {
+                if (!string.IsNullOrWhiteSpace(query))
+                {
+                    var trimmed = query.Trim();
+                    
+                    // JSON Handler
+                    if (trimmed.StartsWith("["))
+                        return JsonSerializer.Deserialize<List<ChartDataPoint>>(query) ?? new();
+                    
+                    // Stored Procedure / SQL Handler
+                    using var db = GetConnection();
+                    
+                    // Mock SP: usp_GetChartData
+                    if (trimmed.Equals("usp_GetChartData", StringComparison.OrdinalIgnoreCase))
+                    {
+                        return (await db.QueryAsync<ChartDataPoint>("SELECT Label, Value FROM ChartData WHERE Category = 'Sales'")).ToList();
+                    }
+
+                    // Raw SQL Handler
+                    if (trimmed.Contains("SELECT", StringComparison.OrdinalIgnoreCase))
+                    {
+                        return (await db.QueryAsync<ChartDataPoint>(query)).ToList();
+                    }
+                }
+            }
+            catch (Exception ex) 
+            { 
+                Console.WriteLine($"DB Error: {ex.Message}");
+            }
+
+            return new List<ChartDataPoint> { new("Error", 0) };
+        }
+
+        public async Task<List<TicketData>> GetRealTickets(string query)
+        {
+            try 
+            {
+                if (!string.IsNullOrWhiteSpace(query))
+                {
+                    var trimmed = query.Trim();
+                    
+                    // JSON Handler
+                    if (trimmed.StartsWith("["))
+                        return JsonSerializer.Deserialize<List<TicketData>>(query) ?? new();
+
+                    // Stored Procedure / SQL Handler
+                    using var db = GetConnection();
+
+                    // Mock SP: usp_GetRecentTickets
+                    if (trimmed.Equals("usp_GetRecentTickets", StringComparison.OrdinalIgnoreCase))
+                    {
+                        return (await db.QueryAsync<TicketData>("SELECT * FROM Tickets")).ToList();
+                    }
+
+                    // Raw SQL Handler
+                    if (trimmed.Contains("SELECT", StringComparison.OrdinalIgnoreCase))
+                    {
+                        return (await db.QueryAsync<TicketData>(query)).ToList();
+                    }
+                }
+            }
+            catch (Exception ex) 
+            { 
+                Console.WriteLine($"DB Error: {ex.Message}");
+            }
+
+            return new List<TicketData>();
+        }
+
+        public async Task<string> GetRealText(string query)
+        {
+            if (!string.IsNullOrWhiteSpace(query))
+            {
+                var trimmed = query.Trim();
+                if (!trimmed.StartsWith("["))
+                {
+                     if (trimmed.Contains("SELECT", StringComparison.OrdinalIgnoreCase))
+                     {
+                         using var db = GetConnection();
+                         return await db.ExecuteScalarAsync<string>(query) ?? "No data";
+                     }
+                     return query;
+                }
+            }
+            return "<h3>Live Dashboard</h3><p>System operational.</p>";
         }
     }
 

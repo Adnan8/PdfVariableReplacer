@@ -51,14 +51,33 @@
 <style>
     .widget-card {
         transition: transform 0.2s ease, box-shadow 0.2s ease;
-        border-radius: 12px;
+        border-radius: 16px;
         overflow: hidden;
-        background: #ffffff;
+        background: linear-gradient(135deg, #ffffff 0%, #f8f9ff 100%);
+        border: 1px solid rgba(0, 123, 255, 0.05) !important;
+        position: relative;
+    }
+
+    .widget-card::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, #007bff, #6610f2);
+        opacity: 0.8;
     }
 
     .widget-card:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 12px 24px rgba(0,0,0,0.08) !important;
+        transform: translateY(-5px);
+        box-shadow: 0 15px 35px rgba(0, 123, 255, 0.1) !important;
+        border-color: rgba(0, 123, 255, 0.2) !important;
+    }
+
+    .card-header {
+        background: rgba(255, 255, 255, 0.5) !important;
+        backdrop-filter: blur(5px);
     }
 
     .placeholder-chart {

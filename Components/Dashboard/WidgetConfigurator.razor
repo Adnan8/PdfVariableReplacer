@@ -44,19 +44,54 @@
             <label class="form-label fw-bold">Data Source</label>
             <select class="form-select mb-3" @bind="Config.DataSourceType">
                 <option value="JSON">Local JSON Data</option>
-                <option value="DB">Database Query</option>
+                <option value="DB">Database Query (SQL)</option>
+                <option value="SP">Stored Procedure</option>
+                <option value="Custom">Custom Values (Manual)</option>
             </select>
 
             @if (Config.DataSourceType == "JSON")
             {
-                <label class="form-label small text-muted">JSON Content</label>
-                <textarea class="form-control font-monospace small" rows="6" @bind="Config.DataQuery" 
-                          placeholder='{ "labels": ["A", "B"], "data": [10, 20] }'></textarea>
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <label class="form-label small text-muted mb-0">JSON Content</label>
+                    <button class="btn btn-link btn-sm p-0 text-decoration-none" style="font-size: 0.75rem;" @onclick="ApplySample">
+                        <i class="bi bi-magic me-1"></i>Apply Sample
+                    </button>
+                </div>
+                <textarea class="form-control font-monospace x-small" rows="8" @bind="Config.DataQuery" 
+                          placeholder="Enter JSON here..."></textarea>
             }
-            else
+            else if (Config.DataSourceType == "SP")
             {
-                <label class="form-label small text-muted">SQL Query</label>
-                <textarea class="form-control font-monospace small" rows="6" @bind="Config.DataQuery" 
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <label class="form-label small text-muted mb-0">Stored Procedure Name</label>
+                    <button class="btn btn-link btn-sm p-0 text-decoration-none" style="font-size: 0.75rem;" @onclick="ApplySample">
+                        <i class="bi bi-magic me-1"></i>Apply Sample
+                    </button>
+                </div>
+                <input type="text" class="form-control font-monospace mb-2" @bind="Config.DataQuery" placeholder="usp_GetWidgetData" />
+                <label class="form-label small text-muted">Parameters (JSON format)</label>
+                <textarea class="form-control font-monospace x-small" rows="3" @bind="Config.Settings" placeholder='{ "@Param1": "Value" }'></textarea>
+            }
+            else if (Config.DataSourceType == "Custom")
+            {
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <label class="form-label small text-muted mb-0">Custom Manual Values</label>
+                    <button class="btn btn-link btn-sm p-0 text-decoration-none" style="font-size: 0.75rem;" @onclick="ApplySample">
+                        <i class="bi bi-magic me-1"></i>Apply Sample
+                    </button>
+                </div>
+                <textarea class="form-control font-monospace x-small" rows="8" @bind="Config.DataQuery" 
+                          placeholder="Enter manual values here..."></textarea>
+            }
+            else // DB (SQL)
+            {
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <label class="form-label small text-muted mb-0">SQL Query</label>
+                    <button class="btn btn-link btn-sm p-0 text-decoration-none" style="font-size: 0.75rem;" @onclick="ApplySample">
+                        <i class="bi bi-magic me-1"></i>Apply Sample
+                    </button>
+                </div>
+                <textarea class="form-control font-monospace x-small" rows="6" @bind="Config.DataQuery" 
                           placeholder="SELECT * FROM Table WHERE ..."></textarea>
             }
         </div>
@@ -80,4 +115,39 @@
 @code {
     [Parameter] public WidgetConfig Config { get; set; } = new();
     [Parameter] public EventCallback OnClose { get; set; }
+
+    private void ApplySample()
+    {
+        if (Config.DataSourceType == "Custom" || Config.DataSourceType == "JSON")
+        {
+            Config.DataQuery = Config.Type switch
+            {
+                "PieChart" or "BarChart" => "[\n  { \"Label\": \"Fixed\", \"Value\": 10 },\n  { \"Label\": \"Broken\", \"Value\": 2 },\n  { \"Label\": \"In Progress\", \"Value\": 5 }\n]",
+                "Text" => "<h3>New Section</h3>\n<p>This is a <strong>custom</strong> text widget with HTML support.</p>",
+                "Ticket" => "[\n  { \"Id\": 101, \"Title\": \"Urgent Security Patch\", \"Status\": \"Active\", \"StatusClass\": \"bg-danger text-white\", \"User\": \"Admin\" },\n  { \"Id\": 102, \"Title\": \"UI Cleanup\", \"Status\": \"Pending\", \"StatusClass\": \"bg-warning text-dark\", \"User\": \"Dev\" }\n]",
+                "Code" => "public void Init() {\n  Console.WriteLine(\"Widget Initialized\");\n}",
+                _ => "{}"
+            };
+        }
+        else if (Config.DataSourceType == "DB")
+        {
+            Config.DataQuery = Config.Type switch
+            {
+                "PieChart" or "BarChart" => "SELECT Status as Label, COUNT(*) as Value FROM Tasks GROUP BY Status",
+                "Text" => "SELECT Content FROM Documentation WHERE Id = 'SystemSummary'",
+                "Ticket" => "SELECT Id, Title, Status, 'bg-info' as StatusClass, AssignedTo as User FROM Tickets WHERE IsActive = 1",
+                _ => "SELECT * FROM Table"
+            };
+        }
+        else if (Config.DataSourceType == "SP")
+        {
+            Config.DataQuery = Config.Type switch
+            {
+                "PieChart" or "BarChart" => "usp_GetChartData",
+                "Ticket" => "usp_GetRecentTickets",
+                _ => "usp_GenericFetcher"
+            };
+            Config.Settings = "{ \"@StartDate\": \"2024-01-01\" }";
+        }
+    }
 }

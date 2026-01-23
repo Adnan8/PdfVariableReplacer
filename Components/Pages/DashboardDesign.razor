@@ -31,7 +31,7 @@
     </div>
     <div class="d-flex gap-2">
         <a href="/dashboard/view" class="btn btn-outline-primary btn-lg rounded-pill shadow-sm">
-            <i class="bi bi-eye me-2"></i>View Dashboard
+            <i class="bi bi-eye me-2"></i>Client Preview
         </a>
         <button class="btn btn-primary btn-lg rounded-pill shadow-sm" @onclick="ToggleSelector">
             <i class="bi bi-plus-circle me-2"></i>Add Widget
@@ -81,14 +81,24 @@
         display: grid;
         grid-template-columns: repeat(4, 1fr);
         grid-auto-rows: minmax(200px, auto);
-        gap: 20px;
-        padding-bottom: 50px;
+        gap: 25px;
+        padding: 30px;
+        background: radial-gradient(circle at 50% 50%, #fcfdfe 0%, #f0f4f8 100%);
+        background-image: linear-gradient(rgba(0,123,255,0.05) 1px, transparent 1px), 
+                          linear-gradient(90deg, rgba(0,123,255,0.05) 1px, transparent 1px);
+        background-size: 25% 200px;
+        border-radius: 24px;
+        min-height: 80vh;
+        box-shadow: inset 0 0 50px rgba(0,0,0,0.02);
     }
 
     .sortable-ghost {
-        opacity: 0.4;
-        background: #e9ecef !important;
-        border: 2px dashed #0d6efd !important;
+        opacity: 0.3;
+        background: linear-gradient(135deg, #e9ecef 0%, #dee2e6 100%) !important;
+        border: 3px dashed #0d6efd !important;
+        border-radius: 16px;
+        box-shadow: none !important;
+        transform: scale(0.98);
     }
 
     .widget-container-drag-handle {
