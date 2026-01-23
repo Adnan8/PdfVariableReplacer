@@ -80,7 +80,8 @@
     .dashboard-grid {
         display: grid;
         grid-template-columns: repeat(4, 1fr);
-        grid-auto-rows: minmax(200px, auto);
+        grid-auto-rows: 240px;
+        grid-auto-flow: dense;
         gap: 25px;
         padding: 30px;
         background: radial-gradient(circle at 50% 50%, #fcfdfe 0%, #f0f4f8 100%);
@@ -208,5 +209,6 @@
     private void CloseConfig()
     {
         ActiveConfig = null;
+        StateHasChanged();
     }
 }
