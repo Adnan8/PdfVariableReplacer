@@ -98,16 +98,23 @@
     /* Force chart containers and canvases to be responsive */
     .dashboard-grid .chart-container {
         width: 100% !important;
+        height: 100% !important;
         min-width: 0 !important;
+        display: flex;
+        align-items: center;
+        justify-content: center;
     }
 
     .dashboard-grid canvas {
         max-width: 100% !important;
-        width: 100% !important;
+        max-height: 100% !important;
+        width: auto !important;
+        height: auto !important;
     }
 
     .dashboard-grid .card-body {
         min-width: 0;
+        overflow: hidden;
     }
 
     .sortable-ghost {
