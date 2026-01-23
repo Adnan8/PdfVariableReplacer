@@ -95,6 +95,21 @@
         min-width: 0;
     }
 
+    /* Force chart containers and canvases to be responsive */
+    .dashboard-grid .chart-container {
+        width: 100% !important;
+        min-width: 0 !important;
+    }
+
+    .dashboard-grid canvas {
+        max-width: 100% !important;
+        width: 100% !important;
+    }
+
+    .dashboard-grid .card-body {
+        min-width: 0;
+    }
+
     .sortable-ghost {
         opacity: 0.3;
         background: linear-gradient(135deg, #e9ecef 0%, #dee2e6 100%) !important;
