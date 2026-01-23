@@ -27,7 +27,7 @@
     private async Task RenderChart()
     {
         // We now fetch data from DataService regardless of mode to show "Live" preview in Designer
-        var realData = await DataService.GetRealChartData(Config.DataQuery);
+        var realData = await DataService.GetRealChartData(Config.DataQuery, Config.DataSourceType, Config.Settings);
         var labels = realData.Select(d => d.Label).ToArray();
         var data = realData.Select(d => d.Value).ToArray();
         var colors = new[] { "#28a745", "#ffc107", "#dc3545", "#007bff", "#6610f2", "#fd7e14", "#20c997", "#0dcaf0" };

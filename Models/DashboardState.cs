@@ -23,7 +23,7 @@ namespace PdfVariableReplacer.Models
         public string Type { get; set; } = "Text"; // Text, PieChart, BarChart, Ticket, Code
         public int Width { get; set; } = 1; // 1 to 4
         public int Height { get; set; } = 1; // 1 to 4
-        public string DataSourceType { get; set; } = "JSON"; // JSON, DB
+        public string DataSourceType { get; set; } = "JSON"; // JSON, DB, SP, API, Custom
         public string DataQuery { get; set; } = "{}";
         public string Settings { get; set; } = "{}";
     }

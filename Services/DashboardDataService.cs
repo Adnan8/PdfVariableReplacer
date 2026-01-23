@@ -8,6 +8,9 @@ using System.Threading.Tasks;
 using Dapper;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
+using System.Net.Http;
+using System.Net.Http.Headers;
+using System.Text;
 
 namespace PdfVariableReplacer.Services
 {
@@ -15,9 +18,11 @@ namespace PdfVariableReplacer.Services
     {
         private readonly string _connectionString;
         private readonly string _dbPath;
+        private readonly IHttpClientFactory _httpClientFactory;
 
-        public DashboardDataService(IConfiguration configuration)
+        public DashboardDataService(IConfiguration configuration, IHttpClientFactory httpClientFactory)
         {
+            _httpClientFactory = httpClientFactory;
             _dbPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "dashboard.db");
             _connectionString = $"Data Source={_dbPath}";
             InitializeDatabase();
@@ -52,10 +57,15 @@ namespace PdfVariableReplacer.Services
 
         private IDbConnection GetConnection() => new SqliteConnection(_connectionString);
 
-        public async Task<List<ChartDataPoint>> GetRealChartData(string query)
+        public async Task<List<ChartDataPoint>> GetRealChartData(string query, string dataSourceType = "JSON", string settings = "{}")
         {
             try 
             {
+                if (dataSourceType == "API" && !string.IsNullOrWhiteSpace(query))
+                {
+                    return await FetchFromApi<List<ChartDataPoint>>(query, settings) ?? GetDefaultChart();
+                }
+
                 if (!string.IsNullOrWhiteSpace(query) && query != "{}")
                 {
                     var trimmed = query.Trim();
@@ -88,10 +98,15 @@ namespace PdfVariableReplacer.Services
             new("Pending", 3)
         };
 
-        public async Task<List<TicketData>> GetRealTickets(string query)
+        public async Task<List<TicketData>> GetRealTickets(string query, string dataSourceType = "JSON", string settings = "{}")
         {
             try 
             {
+                if (dataSourceType == "API" && !string.IsNullOrWhiteSpace(query))
+                {
+                    return await FetchFromApi<List<TicketData>>(query, settings) ?? GetDefaultTickets();
+                }
+
                 if (!string.IsNullOrWhiteSpace(query) && query != "{}")
                 {
                     var trimmed = query.Trim();
@@ -125,10 +140,15 @@ namespace PdfVariableReplacer.Services
             new(104, "Code review: PR 45", "Pending", "bg-secondary text-white", "Alice")
         };
 
-        public async Task<string> GetRealText(string query)
+        public async Task<string> GetRealText(string query, string dataSourceType = "JSON", string settings = "{}")
         {
             try 
             {
+                if (dataSourceType == "API" && !string.IsNullOrWhiteSpace(query))
+                {
+                    return await FetchFromApi<string>(query, settings) ?? "API Error or No Data";
+                }
+
                 if (!string.IsNullOrWhiteSpace(query) && query != "{}")
                 {
                     var trimmed = query.Trim();
@@ -147,10 +167,15 @@ namespace PdfVariableReplacer.Services
             return "Click edit to add content to this text widget.";
         }
 
-        public async Task<MultiChartData> GetMultiChartData(string query)
+        public async Task<MultiChartData> GetMultiChartData(string query, string dataSourceType = "JSON", string settings = "{}")
         {
             try
             {
+                if (dataSourceType == "API" && !string.IsNullOrWhiteSpace(query))
+                {
+                    return await FetchFromApi<MultiChartData>(query, settings) ?? GetDefaultMultiChart();
+                }
+
                 if (!string.IsNullOrWhiteSpace(query) && query != "{}")
                 {
                     var trimmed = query.Trim();
@@ -171,23 +196,89 @@ namespace PdfVariableReplacer.Services
             }
         );
 
-        public async Task<StatsData> GetRealStats(string query)
+        public async Task<StatsData> GetRealStats(string query, string dataSourceType = "JSON", string settings = "{}")
         {
             try
             {
+                if (dataSourceType == "API" && !string.IsNullOrWhiteSpace(query))
+                {
+                    return await FetchFromApi<StatsData>(query, settings) ?? new StatsData(0, "API Error", "bi-exclamation-triangle", "#dc3545", "#dc3545", "#dc3545");
+                }
+
                 if (!string.IsNullOrWhiteSpace(query) && query != "{}")
                 {
                     var trimmed = query.Trim();
+
+                    // If it looks like JSON, try to deserialize the full StatsData object
+                    if (trimmed.StartsWith("{"))
+                    {
+                        return JsonSerializer.Deserialize<StatsData>(query, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) 
+                               ?? new StatsData(1254, "Total Visitors", "bi-people-fill", "#0d6efd", "#6c757d", "#0d6efd");
+                    }
+
                     if (trimmed.Contains("SELECT", StringComparison.OrdinalIgnoreCase))
                     {
                         using var db = GetConnection();
+                        
+                        // Try to fetch full record if columns match, otherwise just the value
+                        try 
+                        {
+                            var fullStats = await db.QueryFirstOrDefaultAsync<StatsData>(query);
+                            if (fullStats != null) return fullStats;
+                        }
+                        catch { }
+
                         var val = await db.ExecuteScalarAsync<double>(query);
-                        return new StatsData(val, "Query Result", "bi-database");
+                        return new StatsData(val, "Query Result", "bi-database", "#6610f2", "#6c757d", "#6610f2");
                     }
                 }
             }
             catch { }
-            return new StatsData(1254, "Total Visitors", "bi-people-fill");
+            return new StatsData(1254, "Total Visitors", "bi-people-fill", "#0d6efd", "#6c757d", "#0d6efd");
+        }
+ 
+        public async Task<T> FetchFromApi<T>(string url, string settingsJson)
+        {
+            try
+            {
+                using var client = _httpClientFactory.CreateClient();
+                var request = new HttpRequestMessage(HttpMethod.Get, url);
+ 
+                if (!string.IsNullOrWhiteSpace(settingsJson) && settingsJson != "{}")
+                {
+                    var settings = JsonSerializer.Deserialize<Dictionary<string, string>>(settingsJson);
+                    if (settings != null)
+                    {
+                        foreach (var header in settings)
+                        {
+                            if (header.Key.Equals("Method", StringComparison.OrdinalIgnoreCase))
+                            {
+                                request.Method = new HttpMethod(header.Value);
+                            }
+                            else if (header.Key.Equals("Body", StringComparison.OrdinalIgnoreCase))
+                            {
+                                request.Content = new StringContent(header.Value, Encoding.UTF8, "application/json");
+                            }
+                            else
+                            {
+                                request.Headers.TryAddWithoutValidation(header.Key, header.Value);
+                            }
+                        }
+                    }
+                }
+ 
+                var response = await client.SendAsync(request);
+                if (response.IsSuccessStatusCode)
+                {
+                    var json = await response.Content.ReadAsStringAsync();
+                    return JsonSerializer.Deserialize<T>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"API Fetch Error: {ex.Message}");
+            }
+            return default;
         }
     }
 
@@ -195,5 +286,5 @@ namespace PdfVariableReplacer.Services
     public record TicketData(int Id, string Title, string Status, string StatusClass, string User);
     public record MultiChartDataset(string Label, double[] Data, string BackgroundColor = null, string BorderColor = null);
     public record MultiChartData(string[] Labels, List<MultiChartDataset> Datasets);
-    public record StatsData(double Value, string Label, string Icon);
+    public record StatsData(double Value, string Label, string Icon, string ValueColor = "#0d6efd", string LabelColor = "#6c757d", string IconColor = "#0d6efd");
 }

@@ -46,10 +46,23 @@
                 <option value="JSON">Local JSON Data</option>
                 <option value="DB">Database Query (SQL)</option>
                 <option value="SP">Stored Procedure</option>
+                @* <option value="API">Remote API (REST)</option> *@
                 <option value="Custom">Custom Values (Manual)</option>
             </select>
 
-            @if (Config.DataSourceType == "JSON")
+            @if (Config.DataSourceType == "API" && false) // Hidden for now
+            {
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <label class="form-label small text-muted mb-0">API URL (Endpoint)</label>
+                    <button class="btn btn-link btn-sm p-0 text-decoration-none" style="font-size: 0.75rem;" @onclick="ApplySample">
+                        <i class="bi bi-magic me-1"></i>Apply Sample
+                    </button>
+                </div>
+                <input type="text" class="form-control font-monospace mb-2" @bind="Config.DataQuery" placeholder="https://api.example.com/data" />
+                <label class="form-label small text-muted">Headers (JSON format)</label>
+                <textarea class="form-control font-monospace x-small" rows="3" @bind="Config.Settings" placeholder='{ "Authorization": "Bearer key", "Accept": "application/json" }'></textarea>
+            }
+            else if (Config.DataSourceType == "JSON")
             {
                 <div class="d-flex justify-content-between align-items-center mb-2">
                     <label class="form-label small text-muted mb-0">JSON Content</label>
@@ -83,7 +96,7 @@
                 <textarea class="form-control font-monospace x-small" rows="8" @bind="Config.DataQuery" 
                           placeholder="Enter manual values here..."></textarea>
             }
-            else // DB (SQL)ssa
+            else // DB (SQL)
             {
                 <div class="d-flex justify-content-between align-items-center mb-2">
                     <label class="form-label small text-muted mb-0">SQL Query</label>
@@ -95,6 +108,37 @@
                           placeholder="SELECT * FROM Table WHERE ..."></textarea>
             }
         </div>
+
+        @if (Config.Type == "Stats")
+        {
+            <div class="visual-style-assistant mt-4 p-3 border rounded bg-light border-primary-subtle">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-bold mb-0 text-primary"><i class="bi bi-palette2 me-2"></i>Live Design Assistant</h6>
+                    <button class="btn btn-primary btn-sm rounded-pill px-3" @onclick="ApplyAssistantToWidget">
+                        <i class="bi bi-arrow-up-circle me-1"></i>Sync to Query
+                    </button>
+                </div>
+                
+                <div class="row g-2 mb-3 mt-1">
+                    <div class="col-4 text-center">
+                        <label class="form-label x-small text-muted mb-1 d-block">Value</label>
+                        <input type="color" class="form-control form-control-sm border-0 p-0" style="height: 35px; width: 100%; cursor: pointer;" @bind="assistValueColor" />
+                    </div>
+                    <div class="col-4 text-center">
+                        <label class="form-label x-small text-muted mb-1 d-block">Label</label>
+                        <input type="color" class="form-control form-control-sm border-0 p-0" style="height: 35px; width: 100%; cursor: pointer;" @bind="assistLabelColor" />
+                    </div>
+                    <div class="col-4 text-center">
+                        <label class="form-label x-small text-muted mb-1 d-block">Icon</label>
+                        <input type="color" class="form-control form-control-sm border-0 p-0" style="height: 35px; width: 100%; cursor: pointer;" @bind="assistIconColor" />
+                    </div>
+                </div>
+
+                <div class="mt-2 x-small text-center text-muted">
+                    <i class="bi bi-info-circle me-1"></i>Click "Sync to Query" to apply these colors to your SQL/JSON.
+                </div>
+            </div>
+        }
 
         <div class="d-grid gap-2 mt-5">
             <button class="btn btn-primary btn-lg rounded-pill" @onclick="OnClose">Save Configuration</button>
@@ -116,25 +160,57 @@
     [Parameter] public WidgetConfig Config { get; set; } = new();
     [Parameter] public EventCallback OnClose { get; set; }
 
+    private string assistValueColor = "#0d6efd";
+    private string assistLabelColor = "#6c757d";
+    private string assistIconColor = "#0d6efd";
+
+    private string GeneratedAssistantCode => Config.DataSourceType == "JSON" || Config.DataSourceType == "Custom" 
+        ? "{\n" +
+          $"  \"Value\": 1254,\n" +
+          $"  \"Label\": \"{Config.Title}\",\n" +
+          $"  \"ValueColor\": \"{assistValueColor}\",\n" +
+          $"  \"LabelColor\": \"{assistLabelColor}\",\n" +
+          $"  \"IconColor\": \"{assistIconColor}\"\n" +
+          "}"
+        : $"SELECT 1254 as Value, '{Config.Title}' as Label, '{assistValueColor}' as ValueColor, '{assistLabelColor}' as LabelColor, '{assistIconColor}' as IconColor";
+
+    private void ApplyAssistantToWidget()
+    {
+        Config.DataQuery = GeneratedAssistantCode;
+    }
+
+    private void CopyAssistantCode()
+    {
+        // This would ideally use JS clipboard API
+    }
+
     private void ApplySample()
     {
-        if (Config.DataSourceType == "Custom" || Config.DataSourceType == "JSON")
+        if (Config.DataSourceType == "Custom" || Config.DataSourceType == "JSON" || Config.DataSourceType == "API")
         {
             Config.DataQuery = Config.Type switch
             {
-                "PieChart" or "BarChart" => "[\n  { \"Label\": \"Fixed\", \"Value\": 10 },\n  { \"Label\": \"Broken\", \"Value\": 2 },\n  { \"Label\": \"In Progress\", \"Value\": 5 }\n]",
+                "PieChart" or "BarChart" or "DonutChart" or "HorizontalBarChart" => "[\n  { \"Label\": \"Fixed\", \"Value\": 10 },\n  { \"Label\": \"Broken\", \"Value\": 2 },\n  { \"Label\": \"In Progress\", \"Value\": 5 }\n]",
+                "MultiLineChart" or "MultiBarChart" => "{\r\n  \"Labels\": [ \"Jan\", \"Feb\", \"Mar\", \"Apr\", \"May\", \"Jun\" ],\r\n  \"Datasets\": [\r\n    { \"Label\": \"Series 1\", \"Data\": [ 65, 59, 80, 81, 56, 55 ], \"BackgroundColor\": \"rgba(0,123,255,0.5)\" },\r\n    { \"Label\": \"Series 2\", \"Data\": [ 28, 48, 40, 19, 86, 27 ], \"BackgroundColor\": \"rgba(102,16,242,0.5)\" }\r\n  ]\r\n}",
                 "Text" => "<h3>New Section</h3>\n<p>This is a <strong>custom</strong> text widget with HTML support.</p>",
+                "Stats" => "{\n  \"Value\": 1254,\n  \"Label\": \"Total Visitors\",\n  \"Icon\": \"bi-people-fill\",\n  \"ValueColor\": \"#0d6efd\",\n  \"LabelColor\": \"#6c757d\",\n  \"IconColor\": \"#0d6efd\"\n}",
                 "Ticket" => "[\n  { \"Id\": 101, \"Title\": \"Urgent Security Patch\", \"Status\": \"Active\", \"StatusClass\": \"bg-danger text-white\", \"User\": \"Admin\" },\n  { \"Id\": 102, \"Title\": \"UI Cleanup\", \"Status\": \"Pending\", \"StatusClass\": \"bg-warning text-dark\", \"User\": \"Dev\" }\n]",
                 "Code" => "public void Init() {\n  Console.WriteLine(\"Widget Initialized\");\n}",
-                _ => "{}"
+                _ => Config.DataSourceType == "API" ? "https://api.example.com/data" : "{}"
             };
+
+            if (Config.DataSourceType == "API")
+            {
+                Config.Settings = "{ \"Accept\": \"application/json\" }";
+            }
         }
         else if (Config.DataSourceType == "DB")
         {
             Config.DataQuery = Config.Type switch
             {
-                "PieChart" or "BarChart" => "SELECT Status as Label, COUNT(*) as Value FROM Tasks GROUP BY Status",
+                "PieChart" or "BarChart" or "DonutChart" or "HorizontalBarChart" => "SELECT Status as Label, COUNT(*) as Value FROM Tasks GROUP BY Status",
                 "Text" => "SELECT Content FROM Documentation WHERE Id = 'SystemSummary'",
+                "Stats" => "SELECT COUNT(*) as Value, 'Total Tasks' as Label, 'bi-list-check' as Icon, '#198754' as ValueColor, '#6c757d' as LabelColor, '#198754' as IconColor FROM Tasks",
                 "Ticket" => "SELECT Id, Title, Status, 'bg-info' as StatusClass, AssignedTo as User FROM Tickets WHERE IsActive = 1",
                 _ => "SELECT * FROM Table"
             };

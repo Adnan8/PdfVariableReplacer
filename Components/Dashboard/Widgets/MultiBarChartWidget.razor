@@ -25,7 +25,7 @@
 
     private async Task RenderChart()
     {
-        var multiData = await DataService.GetMultiChartData(Config.DataQuery);
+        var multiData = await DataService.GetMultiChartData(Config.DataQuery, Config.DataSourceType, Config.Settings);
         var colors = new[] { "#0d6efd", "#adb5bd", "#ffc107", "#28a745" };
 
         var datasets = multiData.Datasets.Select((ds, idx) => new

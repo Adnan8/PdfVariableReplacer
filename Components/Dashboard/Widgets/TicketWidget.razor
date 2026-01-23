@@ -25,6 +25,6 @@
 
     protected override async Task OnParametersSetAsync()
     {
-        RealTickets = await DataService.GetRealTickets(Config.DataQuery);
+        RealTickets = await DataService.GetRealTickets(Config.DataQuery, Config.DataSourceType, Config.Settings);
     }
 }

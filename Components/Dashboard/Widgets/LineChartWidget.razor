@@ -25,7 +25,7 @@
 
     private async Task RenderChart()
     {
-        var realData = await DataService.GetRealChartData(Config.DataQuery);
+        var realData = await DataService.GetRealChartData(Config.DataQuery, Config.DataSourceType, Config.Settings);
         var labels = realData.Select(d => d.Label).ToArray();
         var data = realData.Select(d => d.Value).ToArray();
         var colors = new[] { "#007bff", "#6610f2", "#6f42c1", "#e83e8c", "#dc3545", "#fd7e14" };

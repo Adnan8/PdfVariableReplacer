@@ -9,6 +9,7 @@ builder.Services.AddRazorComponents()
 builder.Services.AddSingleton<PdfVariableReplacer.Services.DummyDataService>();
 builder.Services.AddSingleton<PdfVariableReplacer.Services.PdfProcessingService>();
 builder.Services.AddSingleton<PdfVariableReplacer.Services.DashboardPersistenceService>();
+builder.Services.AddHttpClient();
 builder.Services.AddScoped<PdfVariableReplacer.Services.DashboardDataService>();
 
 var app = builder.Build();
